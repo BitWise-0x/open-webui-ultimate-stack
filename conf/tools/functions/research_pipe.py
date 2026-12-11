@@ -286,7 +286,7 @@ class Pipe:
     def __init__(self):
         self.valves = self.Valves()
 
-    def pipes(self) -> list[dict[str, str]]:
+    async def pipes(self) -> list[dict[str, str]]:
 
         out = [{"id": f"{name}-{self.valves.MODEL}", "name": f"{name}"}]
         return out

@@ -35,7 +35,7 @@ class Filter:
 
         return "\n".join(unquoted_lines).strip()
 
-    def outlet(
+    async def outlet(
         self, body: Dict[str, Any], __user__: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         print(f"outlet:{__name__}")

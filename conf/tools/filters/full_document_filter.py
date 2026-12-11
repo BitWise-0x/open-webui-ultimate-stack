@@ -41,7 +41,7 @@ class Filter:
         # Trim leading and trailing whitespace
         return text.strip()
 
-    def inlet(self, body: dict, user=None) -> dict:
+    async def inlet(self, body: dict, user=None) -> dict:
         print(f"inlet:{__name__}")
         print(f"inlet:body:{body}")
 
@@ -68,5 +68,5 @@ class Filter:
         ## print(f"modified body:{body}")
         return body
 
-    def outlet(self, body: dict, user=None) -> dict:
+    async def outlet(self, body: dict, user=None) -> dict:
         return body

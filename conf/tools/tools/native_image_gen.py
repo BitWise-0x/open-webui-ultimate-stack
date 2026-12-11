@@ -117,6 +117,8 @@ class Tools:
             )
 
         try:
+            # model is passed per request in the form; 0.10+ removed app.state.config,
+            # so the old global override raised AttributeError
             images = await image_generations(
                 request=__request__,
                 form_data=GenerateImageForm(prompt=prompt, model=model),

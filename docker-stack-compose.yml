@@ -8,8 +8,8 @@ x-logging:
 
 services:
   openwebui:
-    # Set OWUI_TAG in .env. deploy-swarm.sh scales to 0 on a tag change (DB migrations).
-    image: ghcr.io/open-webui/open-webui:${OWUI_TAG:-0.12.3}
+    # Set OWUI_TAG in .env. deploy-swarm.sh scales to 0 on a tag change and migrates with one replica.
+    image: ghcr.io/open-webui/open-webui:${OWUI_TAG:-0.14.0}
     # No wait script — Open WebUI has internal retry logic for db/redis,
     # and the wait script causes a multi-replica Redis lock race on fresh deploys.
     volumes:
@@ -31,7 +31,8 @@ services:
       start_period: 180s
       timeout: 10s
     deploy:
-      replicas: 2
+      # deploy-swarm.sh starts one alone on an image change or first deploy, so only one runs the migrations
+      replicas: ${OWUI_REPLICAS:-2}
       update_config:
         parallelism: 1
         delay: 30s
@@ -96,7 +97,7 @@ services:
     logging: *default-logging
 
   redis:
-    image: docker.io/valkey/valkey:9.1-alpine
+    image: docker.io/valkey/valkey:9.2-alpine
     # Host tuning: sudo sysctl vm.overcommit_memory=1 (persist in /etc/sysctl.conf)
     environment:
       TZ: America/New_York
@@ -127,7 +128,7 @@ services:
     logging: *default-logging
 
   searxng:
-    image: searxng/searxng:2026.10.16-8252c0bf6
+    image: searxng/searxng:2026.12.6-410179429
     user: "977:977"
     entrypoint: ["/bin/sh", "/wait-for-services.sh", "redis:6379", "--", "/usr/local/searxng/entrypoint.sh"]
     env_file: env/searxng.env
@@ -225,10 +226,10 @@ services:
     logging: *default-logging
 
   mcposerver:
-    # mcpo v0.0.20
-    image: ghcr.io/open-webui/mcpo:git-788ff92
+    # mcpo v0.0.22; binds 127.0.0.1 by default since v0.0.22
+    image: ghcr.io/open-webui/mcpo:git-8b498e5
     entrypoint: ["/bin/sh", "/wait-for-services.sh", "db:5432", "--"]
-    command: ["mcpo", "--config", "/app/conf/config.json"]
+    command: ["mcpo", "--host", "0.0.0.0", "--config", "/app/conf/config.json"]
     env_file: env/mcp.env
     environment:
       TZ: America/New_York
@@ -260,6 +261,8 @@ services:
       TZ: America/New_York
       # first boot (migrations, function loading, pip installs) can take minutes
       WAIT_TIMEOUT: "300"
+      # set by deploy-swarm.sh: a tools change alters the spec, so swarm reruns this one-shot task
+      TOOLS_HASH: ${TOOLS_HASH:-}
     entrypoint: ["bash", "/wait-for-services.sh", "openwebui:8080", "--"]
     command: ["bash", "-c", "apt-get update -qq && apt-get install -y -qq curl jq >/dev/null 2>&1 && exec bash /scripts/install-tools.sh"]
     volumes:
@@ -279,7 +282,7 @@ services:
   jupyter:
     # Code interpreter kernel. One shared kernel: trusted users only.
     # Isolated network, no ingress, outbound internet allowed.
-    image: quay.io/jupyter/scipy-notebook:2026-01-05
+    image: quay.io/jupyter/scipy-notebook:2026-12-07
     # allow_remote_access: Open WebUI connects with a non-local Host header (403 otherwise)
     command:
       - start-notebook.py

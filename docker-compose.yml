@@ -9,7 +9,7 @@ x-logging:
 services:
   openwebui:
     # Override with OWUI_TAG in .env; back up the database first (DB migrations)
-    image: ghcr.io/open-webui/open-webui:${OWUI_TAG:-0.12.3}
+    image: ghcr.io/open-webui/open-webui:${OWUI_TAG:-0.14.0}
     env_file: env/owui.env
     environment:
       TZ: America/New_York
@@ -63,7 +63,7 @@ services:
     logging: *default-logging
 
   redis:
-    image: docker.io/valkey/valkey:9.1-alpine
+    image: docker.io/valkey/valkey:9.2-alpine
     # Host tuning: sudo sysctl vm.overcommit_memory=1 (persist in /etc/sysctl.conf)
     environment:
       TZ: America/New_York
@@ -88,7 +88,7 @@ services:
     logging: *default-logging
 
   searxng:
-    image: searxng/searxng:2026.10.16-8252c0bf6
+    image: searxng/searxng:2026.12.6-410179429
     user: "977:977"
     env_file: env/searxng.env
     environment:
@@ -168,12 +168,12 @@ services:
     logging: *default-logging
 
   mcposerver:
-    # mcpo v0.0.20
-    image: ghcr.io/open-webui/mcpo:git-788ff92
+    # mcpo v0.0.22; binds 127.0.0.1 by default since v0.0.22
+    image: ghcr.io/open-webui/mcpo:git-8b498e5
     env_file: env/mcp.env
     environment:
       TZ: America/New_York
-    command: ["mcpo", "--config", "/app/conf/config.json"]
+    command: ["mcpo", "--host", "0.0.0.0", "--config", "/app/conf/config.json"]
     healthcheck:
       # /docs answers even when the postgres server failed to start
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8000/postgres/openapi.json | grep -q execute_sql || exit 1"]
@@ -216,7 +216,7 @@ services:
   jupyter:
     # Code interpreter kernel. One shared kernel: trusted users only.
     # Isolated network, no published port, outbound internet allowed.
-    image: quay.io/jupyter/scipy-notebook:2026-01-05
+    image: quay.io/jupyter/scipy-notebook:2026-12-07
     # allow_remote_access: Open WebUI connects with a non-local Host header (403 otherwise)
     command:
       - start-notebook.py

@@ -47,19 +47,19 @@ graph TD
     User["👤 User / Browser"]
 
     subgraph Core
-        owui["<b>openwebui</b><br>ghcr.io/open-webui/open-webui:0.12.3<br>:8080 → :3000"]
+        owui["<b>openwebui</b><br>ghcr.io/open-webui/open-webui:0.14.0<br>:8080 → :3000"]
         db["<b>db</b><br>pgvector/pgvector:0.8.7-pg17<br>:5432"]
-        redis["<b>redis</b><br>valkey/valkey:9.1-alpine<br>:6379"]
+        redis["<b>redis</b><br>valkey/valkey:9.2-alpine<br>:6379"]
     end
 
     subgraph search["Search & Documents"]
-        searxng["<b>searxng</b><br>searxng/searxng:2026.10.16<br>:8080 → :8888"]
+        searxng["<b>searxng</b><br>searxng/searxng:2026.12.6<br>:8080 → :8888"]
         tika["<b>tika</b><br>apache/tika:4.1.0-1-full<br>:9998"]
     end
 
     subgraph ai["AI Integrations"]
         edgetts["<b>edgetts</b><br>openai-edge-tts<br>:5050"]
-        mcpo["<b>mcposerver</b><br>ghcr.io/open-webui/mcpo:git-788ff92<br>runs postgres-mcp 0.3.0<br>:8000"]
+        mcpo["<b>mcposerver</b><br>ghcr.io/open-webui/mcpo:git-8b498e5<br>runs postgres-mcp 0.3.0<br>:8000"]
         jupyter["<b>jupyter</b><br>quay.io/jupyter/scipy-notebook<br>:8888 (isolated network)"]
     end
 
@@ -78,9 +78,9 @@ graph TD
     searxng --> redis
     mcpo -->|"postgres-mcp, read-only"| db
     tools -.->|"API push on deploy"| owui
-    classDef default fill:#efb146,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
+    classDef default fill:#fdbe45,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
     classDef quiet fill:#1b221f,stroke:#2e3733,stroke-width:2px,color:#e7ece8
-    linkStyle default stroke:#efb146,stroke-width:2px
+    linkStyle default stroke:#fdbe45,stroke-width:2px
     class User,db,redis quiet
     style Core fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#a96a19
     style search fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#a96a19
@@ -98,11 +98,11 @@ graph TD
 
 ### Core
 
-<img src="https://img.shields.io/badge/Open_WebUI-0.12.3-000000?style=flat-square&logo=openai&logoColor=white" alt="Open WebUI"/>
+<img src="https://img.shields.io/badge/Open_WebUI-0.14.0-000000?style=flat-square&logo=openai&logoColor=white" alt="Open WebUI"/>
 <img src="https://img.shields.io/badge/PostgreSQL-pgvector_0.8.7_pg17-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
-<img src="https://img.shields.io/badge/Valkey-9.1--alpine-FF4438?style=flat-square&logo=redis&logoColor=white" alt="Valkey"/>
+<img src="https://img.shields.io/badge/Valkey-9.2--alpine-FF4438?style=flat-square&logo=redis&logoColor=white" alt="Valkey"/>
 
-- **openwebui**: Open WebUI with RAG, tools, pipelines, and multi-model support. Pinned with `OWUI_TAG` (default `0.12.3`) because releases carry database migrations; see [Upgrading](#upgrading). OpenAI, OpenRouter and Anthropic connections are pre-wired in `env/owui.env`
+- **openwebui**: Open WebUI with RAG, tools, pipelines, and multi-model support. Pinned with `OWUI_TAG` (default `0.14.0`) because releases carry database migrations; see [Upgrading](#upgrading). OpenAI, OpenRouter and Anthropic connections are pre-wired in `env/owui.env`
 - **db**: PostgreSQL 17 with pgvector for vector embeddings and semantic search
 - **redis**: Valkey (Redis-compatible) for WebSocket session management and caching
 
@@ -113,7 +113,7 @@ graph TD
 
 ### Search & Documents
 
-<img src="https://img.shields.io/badge/SearXNG-2026.10.16-EF5350?style=flat-square" alt="SearXNG"/>
+<img src="https://img.shields.io/badge/SearXNG-2026.12.6-EF5350?style=flat-square" alt="SearXNG"/>
 <img src="https://img.shields.io/badge/Apache_Tika-4.1.0--1--full-009688?style=flat-square" alt="Tika"/>
 
 - **searxng**: private metasearch engine aggregating 70+ sources with no tracking
@@ -439,7 +439,7 @@ Set these before running:
 | `.env` | `ROOT_DOMAIN` | Base domain for CORS and Traefik labels (e.g. `yourdomain.com`) |
 | `.env` | `BACKEND_NETWORK_NAME` | Overlay network name (default: `open-webui_backend`) |
 | `.env` | `JUPYTER_NETWORK_NAME` | Private overlay for the jupyter kernel (default: `open-webui_jupyter`) |
-| `.env` | `OWUI_TAG` | Open WebUI image tag (default: `0.12.3`); see [Upgrading](#upgrading) |
+| `.env` | `OWUI_TAG` | Open WebUI image tag (default: `0.14.0`); see [Upgrading](#upgrading) |
 | `.env` | `TIKA_TAG` | Apache Tika image tag, must be 4.x (default: `4.1.0-1`) |
 | `.env` | `REDIS_DATA_ROOT` | Optional — separate high-IOPS mount for Redis data (defaults to `DATA_ROOT`) |
 | `env/owui.env` | `WEBUI_ADMIN_EMAIL` | Admin account email |
@@ -538,7 +538,9 @@ Images are pinned, so nothing changes until you change it. Open WebUI releases u
 
 1. Back up Postgres (commands in the [guide](docs/post-config.md#upgrading)).
 2. Set `OWUI_TAG` in `.env` (standalone: create `.env` next to `docker-compose.yml` with just that line).
-3. Re-run `./bootstrap.sh` or `./bootstrap.sh --swarm`. On Swarm, `deploy-swarm.sh` scales `openwebui` to 0 before the new image starts, because upstream does not support rolling updates across migrations.
+3. Re-run `./bootstrap.sh` or `./bootstrap.sh --swarm`. On Swarm, `deploy-swarm.sh` scales `openwebui` to 0 before the new image starts, then runs one replica alone until it has migrated, because upstream does not support rolling updates across migrations.
+
+**Coming from 0.12:** 0.14 renamed most `RAG_*` settings; rename them in `env/owui.env` as listed in [Upgrading from 0.12](docs/post-config.md#upgrading-from-012).
 
 **Coming from a pre-0.12 version of this stack** (Open WebUI `:main`, Tika 3, SearXNG 2025.7): pull, re-run `bootstrap.sh`, then follow the one-time checklist in [Upgrading from a pre-0.12 version](docs/post-config.md#upgrading-from-a-pre-012-version-of-this-stack). `ENABLE_PERSISTENT_CONFIG=true` keeps your existing settings in the database, so a few of them (most importantly the Tika server version) have to be changed once in the Admin UI, or document uploads fail.
 

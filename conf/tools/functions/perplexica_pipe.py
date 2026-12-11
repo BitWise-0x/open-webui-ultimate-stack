@@ -60,7 +60,7 @@ class Pipe:
         self.__user__ = None
         self.citation = False  # disable automatic citations
 
-    def pipes(self) -> List[dict]:
+    async def pipes(self) -> List[dict]:
         return [{"id": f"{name}-pipe", "name": f"{name} Pipe"}]
 
     # ---------- Emit helpers ----------

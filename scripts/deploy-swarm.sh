@@ -225,6 +225,8 @@ if [ -d "$TOOLS_SRC" ]; then
   sudo rsync -av --delete --exclude='__pycache__' "$TOOLS_SRC/" "$TOOLS_DST/"
   sudo cp -f ./scripts/install-tools.sh "$TOOLS_DST/install-tools.sh"
   echo "[+] Tools synced"
+  TOOLS_HASH=$(find "$TOOLS_SRC" ./scripts/install-tools.sh -type f ! -path '*__pycache__*' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)
+  export TOOLS_HASH
 fi
 
 # Sync conf/postgres/init to DATA_ROOT for the db container
@@ -337,9 +339,12 @@ sudo chown -R 977:977 "${DATA_ROOT}/open-webui/searxng"
 sudo chown -R 999:999 "${REDIS_DATA_ROOT:-${DATA_ROOT}}/open-webui/redis/data"
 sudo chown -R 1000:1000 "${DATA_ROOT}/open-webui/jupyter"
 
-# Open WebUI migrations are not rolling-safe: stop all replicas when the tag changes
+# Open WebUI migrations are not rolling-safe: stop all replicas when the tag changes.
+# Every instance runs the migrations as it starts and nothing locks them, so on an
+# upgrade or a first deploy one replica starts alone and the second follows once it is healthy.
+OWUI_UPGRADE=0
 OWUI_SERVICE="${STACK_NAME}_openwebui"
-OWUI_IMAGE="ghcr.io/open-webui/open-webui:${OWUI_TAG:-0.12.3}"
+OWUI_IMAGE="ghcr.io/open-webui/open-webui:${OWUI_TAG:-0.14.0}"
 if RUNNING_IMAGE=$(docker service inspect "$OWUI_SERVICE" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' 2>/dev/null); then
   RUNNING_IMAGE="${RUNNING_IMAGE%%@*}"
   if [ "$RUNNING_IMAGE" != "$OWUI_IMAGE" ]; then
@@ -347,7 +352,34 @@ if RUNNING_IMAGE=$(docker service inspect "$OWUI_SERVICE" --format '{{.Spec.Task
     echo "[*] Back up the database first if you have not (README > Upgrading)."
     echo "[*] Scaling ${OWUI_SERVICE} to 0 so migrations run with no old replica attached..."
     docker service scale --detach=false "${OWUI_SERVICE}=0"
+    OWUI_UPGRADE=1
+  else
+    # a run that timed out leaves one unhealthy replica on the new image: keep migrating with one
+    state=$(docker service ps "$OWUI_SERVICE" --filter desired-state=running --format '{{.CurrentState}}' | head -1) || true
+    case "$state" in Running*) ;; *) echo "[!] ${OWUI_SERVICE} has no healthy replica; migrating with one first"; OWUI_UPGRADE=1 ;; esac
   fi
+else
+  echo "[*] First deploy of ${OWUI_SERVICE}: one replica creates the database schema first"
+  OWUI_UPGRADE=1
+fi
+
+if [ "$OWUI_UPGRADE" = 1 ]; then
+  echo ""
+  echo "[*] Deploying stack ${STACK_NAME} with one ${OWUI_SERVICE} replica to run the migrations..."
+  OWUI_REPLICAS=1 docker stack deploy -c docker-stack-compose.yml "${STACK_NAME}"
+  echo "[*] Waiting for it to be healthy (up to 30 minutes)..."
+  migrated=0
+  for _ in $(seq 1 180); do
+    state=$(docker service ps "$OWUI_SERVICE" --filter desired-state=running --format '{{.CurrentState}}' | head -1) || true
+    case "$state" in Running*) migrated=1; break ;; esac
+    sleep 10
+  done
+  if [ "$migrated" != 1 ]; then
+    echo "ERROR: ${OWUI_SERVICE} is not healthy on ${OWUI_IMAGE}; the second replica was not started." >&2
+    echo "       docker service ps ${OWUI_SERVICE} --no-trunc ; docker service logs ${OWUI_SERVICE}" >&2
+    exit 1
+  fi
+  echo "[+] Migrated. Bringing up the second replica..."
 fi
 
 echo ""

@@ -109,7 +109,7 @@ class Pipe:
         self.valves = self.Valves()
         self.playlists = {}
 
-    def pipes(self) -> List[Dict[str, str]]:
+    async def pipes(self) -> List[Dict[str, str]]:
         return [{"id": f"{name}-pipe", "name": f"{name} Pipe"}]
 
     async def emit_message(self, message: str):

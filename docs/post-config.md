@@ -21,20 +21,20 @@ Local path: `conf/tools/` (tools, functions, filters, extras subdirectories).
 
 > **Automated:** The `mcposerver` service (mcpo) and its PostgreSQL MCP server deploy with `docker-compose.yml` (standalone) or `docker-stack-compose.yml` (Swarm) plus `conf/mcposerver/config.json`, which `bootstrap.sh` creates from `config.json.example`. The `TOOL_SERVER_CONNECTIONS` env var in `env/owui.env` registers the mcpo endpoint with Open WebUI. With `ENABLE_PERSISTENT_CONFIG=true` it only seeds a fresh database; after that the entry lives in Postgres.
 >
-> **Manual:** Native Streamable HTTP servers (GitHub, gitmcp.io) are added by hand in the Admin UI. The `TOOL_SERVER_CONNECTIONS` list also accepts `"type": "mcp"` entries (Open WebUI 0.12.3 `backend/open_webui/main.py`), but this stack seeds only the mcpo entry.
+> **Manual:** Native Streamable HTTP servers (GitHub, gitmcp.io) are added by hand in the Admin UI. The `TOOL_SERVER_CONNECTIONS` list also accepts `"type": "mcp"` entries (Open WebUI 0.14.0 `backend/open_webui/main.py`), but this stack seeds only the mcpo entry.
 
 | Server | Transport into Open WebUI | Endpoint | Registered by | Setup |
 |--------|---------------------------|----------|---------------|-------|
 | `postgres` (via mcpo) | OpenAPI (mcpo wraps the stdio MCP server) | `http://mcposerver:8000/postgres`, spec `openapi.json` | `TOOL_SERVER_CONNECTIONS` in `env/owui.env` | Automated |
-| GitHub MCP | MCP Streamable HTTP | `https://api.githubcopilot.com/mcp/` | Settings > Admin > External Tools, Bearer + GitHub PAT | Manual |
-| gitmcp.io | MCP Streamable HTTP | `https://gitmcp.io/docs` | Settings > Admin > External Tools, no auth | Manual |
+| GitHub MCP | MCP Streamable HTTP | `https://api.githubcopilot.com/mcp/` | Settings > Admin > Integrations > Connectors, Bearer + GitHub PAT | Manual |
+| gitmcp.io | MCP Streamable HTTP | `https://gitmcp.io/docs` | Settings > Admin > Integrations > Connectors, no auth | Manual |
 
 ```mermaid
 flowchart LR
     owui["openwebui<br/>Open WebUI"]
-    admin["Settings > Admin ><br/>External Tools"]
+    admin["Settings > Admin ><br/>Integrations > Connectors"]
     subgraph backend["backend network"]
-        mcpo["mcposerver<br/>mcpo git-788ff92"]
+        mcpo["mcposerver<br/>mcpo git-8b498e5"]
         pgmcp["uvx postgres-mcp 0.3.0<br/>--access-mode=restricted"]
         db[("db<br/>pgvector pg17<br/>database openwebui")]
     end
@@ -48,9 +48,9 @@ flowchart LR
     owui -->|"MCP Streamable HTTP"| gitmcp
     admin -.->|"added by hand"| gh
     admin -.->|"added by hand"| gitmcp
-    classDef default fill:#efb146,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
+    classDef default fill:#fdbe45,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
     classDef quiet fill:#1b221f,stroke:#2e3733,stroke-width:2px,color:#e7ece8
-    linkStyle default stroke:#efb146,stroke-width:2px
+    linkStyle default stroke:#fdbe45,stroke-width:2px
     class admin,gh,gitmcp quiet
     style backend fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#a96a19
 ```
@@ -61,8 +61,8 @@ mcpo is needed because Open WebUI's native MCP client speaks Streamable HTTP onl
 
 | Setting | Value |
 |---------|-------|
-| Image | `ghcr.io/open-webui/mcpo:git-788ff92` (mcpo v0.0.20) |
-| Start | `mcpo --config /app/conf/config.json`, after `db` is healthy (standalone: `depends_on`; Swarm: `wait-for-services.sh db:5432`) |
+| Image | `ghcr.io/open-webui/mcpo:git-8b498e5` (mcpo v0.0.22) |
+| Start | `mcpo --host 0.0.0.0 --config /app/conf/config.json`, after `db` is healthy (standalone: `depends_on`; Swarm: `wait-for-services.sh db:5432`) |
 | Server | `uvx postgres-mcp@0.3.0` (crystaldba) |
 | Access mode | `--access-mode=restricted`: read-only transactions with an execution time limit |
 | MCP SDK | `--with "mcp<2"` keeps the SDK on 1.x |
@@ -73,7 +73,7 @@ mcpo is needed because Open WebUI's native MCP client speaks Streamable HTTP onl
 | Network | `backend` |
 | Health check | `curl -sf http://127.0.0.1:8000/postgres/openapi.json \| grep -q execute_sql`. `/docs` answers even when the postgres server failed to start, so the check probes the tool route |
 | Open WebUI auth | `auth_type: "none"` (mcpo runs without `--api-key`) |
-| Access | admins only (`config.access_grants: []`). 0.12 loads a server only when `config.enable` is `true` |
+| Access | admins only (`config.access_grants: []`). Open WebUI loads a server only when `config.enable` is `true` |
 | `env/mcp.env` | `DATABASE_URL`, reference only. mcpo reads the connection string from `config.json` args |
 
 #### Postgres MCP tools
@@ -92,7 +92,7 @@ mcpo is needed because Open WebUI's native MCP client speaks Streamable HTTP onl
 
 `get_top_queries` and `analyze_workload_indexes` need the `pg_stat_statements` extension (listed in `shared_preload_libraries`), and the index recommendations and hypothetical-index plans need `hypopg`. The `db` init creates only the `vector` extension (`conf/postgres/init/entrypoint.sh`), so install both before relying on those tools.
 
-> **Existing install:** an older `TOOL_SERVER_CONNECTIONS` seed lacked `config.enable`, so 0.12 never loads that server. In Settings > Admin > External Tools, enable the `mcposerver:8000/postgres` entry and set Auth to **None** (row 4 in the [upgrade checklist](#upgrading-from-a-pre-012-version-of-this-stack)).
+> **Existing install:** an older `TOOL_SERVER_CONNECTIONS` seed lacked `config.enable`, so 0.12 never loads that server. In Settings > Admin > Integrations > Connectors, enable the `mcposerver:8000/postgres` entry and set Auth to **None** (row 4 in the [upgrade checklist](#upgrading-from-a-pre-012-version-of-this-stack)).
 
 #### Native Streamable HTTP servers
 
@@ -102,7 +102,7 @@ mcpo is needed because Open WebUI's native MCP client speaks Streamable HTTP onl
 
 #### GitHub MCP
 
-- **Settings > Admin** > External Tools > + (Add Connection)
+- **Settings > Admin** > Integrations > Connectors > + (Add Connection)
 - Type: **MCP (Streamable HTTP)**
 - URL: `https://api.githubcopilot.com/mcp/`
 - Auth: **Bearer** + your GitHub PAT
@@ -114,7 +114,7 @@ mcpo is needed because Open WebUI's native MCP client speaks Streamable HTTP onl
 
 #### gitmcp.io
 
-- **Settings > Admin** > External Tools > + (Add Connection)
+- **Settings > Admin** > Integrations > Connectors > + (Add Connection)
 - Type: **MCP (Streamable HTTP)**
 - URL: `https://gitmcp.io/docs`
 - Auth: None
@@ -160,9 +160,9 @@ mcpo is needed because Open WebUI's native MCP client speaks Streamable HTTP onl
 2. URL: `https://api.anthropic.com/v1`, Auth: **Bearer**, Key: your `sk-ant-...` key from <https://console.anthropic.com/settings/keys>
 3. Optional: a **Prefix ID** (e.g. `anthropic`) and a **Model IDs** allowlist; empty means every model the key can see
 4. Save, then check that the Claude models appear in the model picker.
-5. Optional: set **Settings > Admin > Interface > Task model for external models** to a small Claude model, so titles, tags and follow-ups for Claude chats stay cheap.
+5. Optional: set **Settings > Admin > Interface > System Model for external models** to a small Claude model, so titles, tags and follow-ups for Claude chats stay cheap.
 
-> **Cost guard:** `CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS=20` in `env/owui.env` caps tool-call loops per response (upstream default is 256).
+> **Cost guard:** `CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS=20` in `env/owui.env` caps tool-call loops per response (upstream default is 1024).
 
 Open WebUI also *serves* an Anthropic-compatible Messages API at `/api/v1/messages` (plus `/api/v1/messages/count_tokens` and `/api/v1/models`), routed to any model it has. Create a key under **Settings > Account > API Keys** (`ENABLE_API_KEYS=true` is set in `env/owui.env`) and point a client at `http://<host>:3000/api`. If Open WebUI sits behind a browser-based forward-auth proxy (such as the commented Traefik `chain-oauth` labels), API clients cannot complete that login and need a route that skips it.
 
@@ -190,13 +190,41 @@ Open WebUI also *serves* an Anthropic-compatible Messages API at `/api/v1/messag
 <img src="https://img.shields.io/badge/automated-scale--to--0_on_tag_change_(Swarm)-4CAF50?style=flat-square" alt="Automated scale to 0"/>
 <img src="https://img.shields.io/badge/manual-backup_%2B_bump_OWUI__TAG-FF9800?style=flat-square" alt="Backup manual"/>
 
-The Open WebUI image is pinned with `OWUI_TAG` (default `0.12.3`, override in `.env`). Most releases carry database migrations, and upstream does **not** support rolling updates across them.
+The Open WebUI image is pinned with `OWUI_TAG` (default `0.14.0`, override in `.env`). Most releases carry database migrations, and upstream does **not** support rolling updates across them.
 
 1. Read the release notes: <https://github.com/open-webui/open-webui/releases>
 2. Back up Postgres:
    - Standalone: `docker compose exec db pg_dump -U postgres openwebui | gzip > owui-$(date +%F).sql.gz`
    - Swarm: `docker exec $(docker ps -qf name=open-webui_db) pg_dump -U postgres openwebui | gzip > owui-$(date +%F).sql.gz` (on the node running `db`)
-3. Set `OWUI_TAG` in `.env`, then re-run `./bootstrap.sh` (or `./bootstrap.sh --swarm`). On Swarm, `deploy-swarm.sh` scales `openwebui` to 0 when the tag changes, so the new version migrates with no old replica attached. Expect a short outage.
+3. Set `OWUI_TAG` in `.env`, then re-run `./bootstrap.sh` (or `./bootstrap.sh --swarm`). On Swarm, `deploy-swarm.sh` scales `openwebui` to 0 when the tag changes, starts one replica on the new image, waits for it to be healthy, then brings up the second, so only one instance runs the migrations. Expect a short outage.
+
+### Upgrading from 0.12
+
+Pull the repository, back up Postgres, then re-run `bootstrap.sh`. The bundled tools are updated for 0.14 and `tools-init` pushes them on the next deploy.
+
+Open WebUI 0.14 renamed the retrieval settings and ignores the old names. Rename them in your `env/owui.env`:
+
+| 0.12 | 0.14 |
+|------|------|
+| `RAG_EMBEDDING_ENGINE` | `EMBEDDING_ENGINE` |
+| `RAG_EMBEDDING_MODEL` | `EMBEDDING_MODEL` |
+| `RAG_EMBEDDING_MODEL_AUTO_UPDATE` | `EMBEDDING_MODEL_AUTO_UPDATE` |
+| `RAG_RERANKING_MODEL_AUTO_UPDATE` | `RERANKING_MODEL_AUTO_UPDATE` |
+| `RAG_EMBEDDING_BATCH_SIZE` | `EMBEDDING_BATCH_SIZE` |
+| `RAG_EMBEDDING_MODEL_TRUST_REMOTE_CODE` | `EMBEDDING_MODEL_TRUST_REMOTE_CODE` |
+| `RAG_RERANKING_MODEL_TRUST_REMOTE_CODE` | `RERANKING_MODEL_TRUST_REMOTE_CODE` |
+| `RAG_RERANKING_MODEL` | `RERANKING_MODEL` |
+| `RAG_TEXT_SPLITTER` | `TEXT_SPLITTER` |
+| `RAG_TOP_K` | `RETRIEVAL_TOP_K` |
+| `RAG_TOP_K_RERANKER` | `RERANKING_TOP_K` |
+| `RAG_RELEVANCE_THRESHOLD` | `RETRIEVAL_RELEVANCE_THRESHOLD` |
+| `RAG_HYBRID_BM25_WEIGHT` | `HYBRID_SEARCH_BM25_WEIGHT` |
+| `ENABLE_RAG_HYBRID_SEARCH` | `ENABLE_HYBRID_SEARCH` |
+| `RAG_OLLAMA_BASE_URL` | `EMBEDDING_OLLAMA_BASE_URL` |
+| `RAG_OPENAI_API_BASE_URL` | `EMBEDDING_OPENAI_API_BASE_URL` |
+| `TASK_MODEL` | `SYSTEM_MODEL` |
+
+External Tools moved to **Settings > Admin > Integrations > Connectors**. mcpo v0.0.22 listens on 127.0.0.1 unless started with `--host 0.0.0.0`, which both compose files now pass. The `db` entrypoint sets the role's password from `POSTGRES_PASSWORD` on every start, so a changed password takes effect on the next restart.
 
 ### Upgrading from a pre-0.12 version of this stack
 
@@ -216,7 +244,7 @@ Your existing `env/*.env` files are not overwritten. Compare them with the updat
 | 1 | Tika server version = **4.x** | Settings > Admin > Documents | The Tika image is now 4.1. A 3/4 mismatch fails every upload, so change this as soon as the new stack is up |
 | 2 | Relevance threshold = **0** | Settings > Admin > Documents | Earlier examples set `RAG_RELEVANCE_THRESHOLD=1`, the maximum score, which filters out nearly all results |
 | 3 | Hybrid search on, embedding batch size 16 (optional) | Settings > Admin > Documents | Match the current `env/owui.env.example` |
-| 4 | postgres tool server: **enable**, Auth = **None** | Settings > Admin > External Tools | The old `TOOL_SERVER_CONNECTIONS` seed lacked `config.enable`, so 0.12 never loads it |
+| 4 | postgres tool server: **enable**, Auth = **None** | Settings > Admin > Integrations > Connectors | The old `TOOL_SERVER_CONNECTIONS` seed lacked `config.enable`, so 0.12 never loads it |
 | 5 | Enable API Keys | Settings > Admin > Authentication | `ENABLE_API_KEY` was misnamed and is ignored |
 | 6 | Code Interpreter engine = **Jupyter** | Settings > Admin > Code Execution | See [Code Interpreter (Jupyter)](#code-interpreter-jupyter) |
 | 7 | Anthropic connection (optional) | Settings > Admin > Connections | See [Anthropic (Claude) Connection](#anthropic-claude-connection) |
@@ -468,7 +496,7 @@ Several tools support `unload_ollama_models` (default: off). When enabled, tools
 <img src="https://img.shields.io/badge/automated-deploy_push_via_tools--init-4CAF50?style=flat-square" alt="Deploy push automated"/>
 <img src="https://img.shields.io/badge/manual-upstream_pull_%2B_host_patching-FF9800?style=flat-square" alt="Pull + patch manual"/>
 
-> **Automated:** `tools-init` pushes whatever is in `conf/tools/` on every deploy, so no manual upload is needed after syncing files locally.
+> **Automated:** `tools-init` pushes whatever is in `conf/tools/` when it runs. On Swarm, `deploy-swarm.sh` passes a hash of `conf/tools/` and `install-tools.sh` into the task, so a deploy that changes either reruns it.
 >
 > **Manual:** Pulling from upstream and patching the hardcoded service hosts in Valve defaults must be done locally before deploying.
 
@@ -494,4 +522,4 @@ where missing.
 > `OPENROUTER_API_KEY`, `YOUTUBE_API_KEY`, `PEXELS_API_KEY`, `HF_API_KEY`,
 > `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `OPENWEATHERMAP_API_KEY`, `TAVILY_API_KEY`, `RAPIDAPI_KEY`
 
-> **Open WebUI compatibility:** the bundled tools target **Open WebUI 0.12** (the pinned `OWUI_TAG`).
+> **Open WebUI compatibility:** the bundled tools target **Open WebUI 0.14** (the pinned `OWUI_TAG`).

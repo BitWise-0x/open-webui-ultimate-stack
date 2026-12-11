@@ -34,7 +34,7 @@ from pydantic import BaseModel, Field
 from fastapi import Request
 from open_webui.utils.chat import generate_chat_completion
 from open_webui.utils.misc import get_last_user_message
-from open_webui.utils.payload import convert_payload_openai_to_ollama
+from open_webui.utils.payload import convert_chat_completions_payload_to_ollama
 from open_webui.models.users import UserModel, Users
 from open_webui.models.files import FileMetadataResponse, Files
 from open_webui.models.models import ModelUserResponse, ModelModel, Models
@@ -1003,7 +1003,7 @@ class Filter:
 
                             if source_owned_by != target_owned_by:
                                 if target_owned_by == "ollama":
-                                    new_body = convert_payload_openai_to_ollama(
+                                    new_body = convert_chat_completions_payload_to_ollama(
                                         new_body
                                     )
                                 else:
@@ -1331,7 +1331,7 @@ class Filter:
 
             if source_owned_by != target_owned_by:
                 if target_owned_by == "ollama":
-                    new_body = convert_payload_openai_to_ollama(new_body)
+                    new_body = convert_chat_completions_payload_to_ollama(new_body)
                 else:
                     new_body = clean_ollama_params(new_body)
 

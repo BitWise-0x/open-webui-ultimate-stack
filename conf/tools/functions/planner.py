@@ -429,7 +429,7 @@ Remember: Metadata = what's available. @action_id = how to get the real content.
         self.valves = self.Valves()
         self.current_output = ""
 
-    def pipes(self) -> list[dict[str, str]]:
+    async def pipes(self) -> list[dict[str, str]]:
         return [{"id": f"{name}-pipe", "name": f"{name} Pipe"}]
 
     def get_system_prompt_for_model(

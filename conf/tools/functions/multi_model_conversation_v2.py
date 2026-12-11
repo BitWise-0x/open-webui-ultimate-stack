@@ -20,7 +20,7 @@ from open_webui.constants import TASKS
 from open_webui.main import generate_chat_completions
 from open_webui.models.users import User, Users
 from open_webui.models.models import Models
-from open_webui.utils.tools import get_tools, get_builtin_tools, get_terminal_tools
+from open_webui.utils.tools import get_tools, get_builtin_tools, get_machine_tools
 from open_webui.utils.middleware import process_tool_result
 from open_webui.utils.chat import (
     generate_chat_completion as generate_raw_chat_completion,
@@ -190,7 +190,7 @@ class Pipe:
         self.type = "manifold"
         self.valves = self.Valves()
 
-    def pipes(self) -> list[dict[str, str]]:
+    async def pipes(self) -> list[dict[str, str]]:
         return [{"id": f"{name}-pipe", "name": f"{name} Pipe"}]
 
     def _extract_config_from_metadata(self, body: dict) -> Optional[dict]:
@@ -832,7 +832,6 @@ return (function() {
                 name,
                 tool_result,
                 tool_type,
-                False,
                 metadata,
                 self.__user__,
             )
@@ -924,7 +923,7 @@ return (function() {
         self.__model__ = __model__
         self.__request__ = __request__
         self.__metadata__ = __metadata__ or {}
-        terminal_id = self.__metadata__.get("terminal_id") or body.get("terminal_id")
+        terminal_id = self.__metadata__.get("machine_id") or self.__metadata__.get("terminal_id") or body.get("machine_id") or body.get("terminal_id")
 
         valves = __user__.get("valves", self.UserValves())
         raw_history = body.get("messages", [])
@@ -1085,10 +1084,10 @@ return (function() {
         terminal_tools = {}
         if terminal_id:
             try:
-                terminal_tools = await get_terminal_tools(
+                terminal_tools = await get_machine_tools(
                     self.__request__, terminal_id, self.__user__, extra_params
                 )
-                # may return (tools_dict, system_prompt)
+                # 0.12 may return (tools_dict, system_prompt), as core middleware handles
                 if isinstance(terminal_tools, tuple):
                     terminal_tools = terminal_tools[0]
                 logger.debug(f"[MultiModelTools] Loaded {len(terminal_tools)} terminal tools")

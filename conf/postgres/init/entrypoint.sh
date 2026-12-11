@@ -11,9 +11,10 @@
 #   1. Removes stale postmaster.pid (safe for Swarm rescheduling after crash)
 #   2. Starts the official docker-entrypoint.sh in the background
 #   3. Waits for PostgreSQL to accept connections (up to 300s)
-#   4. Creates the 'vector' extension if it doesn't exist
-#   5. Upgrades the 'vector' extension to match the installed shared library
-#   6. Forwards SIGTERM/SIGINT/SIGQUIT to the postgres process
+#   4. Sets the role's password from POSTGRES_PASSWORD
+#   5. Creates the 'vector' extension if it doesn't exist
+#   6. Upgrades the 'vector' extension to match the installed shared library
+#   7. Forwards SIGTERM/SIGINT/SIGQUIT to the postgres process
 #
 # Mount path (compose):
 #   ${DATA_ROOT}/open-webui/postgres/init:/init:ro
@@ -69,6 +70,28 @@ echo "[init] PostgreSQL is up..."
 
 # Set the internal PGPASSWORD env. variable
 export PGPASSWORD="$POSTGRES_PASSWORD"
+
+stop_postgres() {
+  kill -TERM "$PG_PID" 2>/dev/null || true
+  wait "$PG_PID" 2>/dev/null || true
+  exit 1
+}
+
+# The image applies POSTGRES_PASSWORD only on first init; this keeps the role on it after a rotation.
+# \getenv keeps the password out of argv, and the SETs keep it out of the server log on a failure.
+if [ -z "${POSTGRES_PASSWORD:-}" ]; then
+  echo "[init] ERROR: POSTGRES_PASSWORD is empty" >&2
+  stop_postgres
+fi
+psql -h localhost -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q <<'SQL' || stop_postgres
+SET log_min_error_statement = panic;
+SET log_statement = none;
+SET log_min_duration_statement = -1;
+\getenv role POSTGRES_USER
+\getenv pw POSTGRES_PASSWORD
+ALTER ROLE :"role" PASSWORD :'pw';
+SQL
+echo "[init] Role password matches POSTGRES_PASSWORD"
 
 # Check for 'pgvector' extension
 echo "[init] Checking for 'pgvector' extension..."

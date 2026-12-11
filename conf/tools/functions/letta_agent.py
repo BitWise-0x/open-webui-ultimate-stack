@@ -79,7 +79,7 @@ class Pipe:
         self.conversation_history = []
         self.valves = self.Valves()
 
-    def pipes(self) -> List[Dict[str, str]]:
+    async def pipes(self) -> List[Dict[str, str]]:
         pipe_name = self.valves.Custom_Name if self.valves.Custom_Name != "" else name
         return [
             {

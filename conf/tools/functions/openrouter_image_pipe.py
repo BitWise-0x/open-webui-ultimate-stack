@@ -54,7 +54,7 @@ class Pipe:
         self.reasoning_start = None
         self.reasoning_text = ""
 
-    def pipes(self) -> List[Dict[str, str]]:
+    async def pipes(self) -> List[Dict[str, str]]:
         return [
             {"id": f"openrouter-{model}-pipe", "name": f"OpenRouter {model} Pipe"}
             for model in self.valves.ALLOWED_MODELS

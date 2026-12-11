@@ -4,7 +4,7 @@ description: Tool to search Wikipedia and retrieve comprehensive article informa
 author: Haervwe
 author_url: https://github.com/Haervwe/open-webui-tools/
 funding_url: https://github.com/Haervwe/open-webui-tools
-requirements:wikipedia-api
+requirements: wikipedia-api==0.16.0
 version: 0.1.1
 """
 
