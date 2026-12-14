@@ -44,7 +44,7 @@ For additional deployment details, including Docker Swarm, see the [Deployment](
 
 ```mermaid
 graph TD
-    User["👤 User / Browser"]
+    User["User / Browser"]
 
     subgraph Core
         owui["<b>openwebui</b><br>ghcr.io/open-webui/open-webui:0.14.0<br>:8080 → :3000"]
@@ -346,7 +346,7 @@ Single entry point for both standalone and Swarm deployments. Handles the full s
 ./bootstrap.sh --swarm  # Docker Swarm
 ```
 
-Safe to re-run — skips existing env files and only regenerates secrets that are still set to `change_me`.
+Safe to re-run. It skips existing env files and only regenerates secrets that are still set to `change_me`.
 
 ### `scripts/deploy-swarm.sh`
 
@@ -366,7 +366,7 @@ Called by `bootstrap.sh --swarm`. Handles Swarm-specific infrastructure setup:
 
 ### `scripts/install-tools.sh`
 
-Runs inside the `tools-init` container on every deploy. Authenticates with Open WebUI via the REST API and pushes all Python files from `conf/tools/` (filters, tools, and function pipes) with upsert support — creates new items or updates existing ones.
+Runs inside the `tools-init` container on every deploy. Authenticates with Open WebUI via the REST API and pushes all Python files from `conf/tools/` (filters, tools, and function pipes) with upsert support: it creates new items or updates existing ones.
 
 ### `scripts/remove-swarm.sh`
 
@@ -377,9 +377,9 @@ Removes the Swarm stack while preserving external volumes and the overlay networ
 POSIX-compatible TCP dependency gate for Docker Swarm. Since Swarm does not support `depends_on`, this script blocks service startup until all specified `host:port` pairs are reachable via TCP, then `exec`s into the real entrypoint.
 
 Used by:
-- **searxng** — waits for `redis:6379`
-- **mcposerver** — waits for `db:5432`
-- **tools-init** — waits for `openwebui:8080`
+- **searxng**: waits for `redis:6379`
+- **mcposerver**: waits for `db:5432`
+- **tools-init**: waits for `openwebui:8080`
 
 Auto-detects the TCP check method: `python3` or `python` first, then `nc` only if it supports `-z` (the SearXNG image ships a BusyBox `nc` without it). Configurable via `WAIT_TIMEOUT` (default: 120s) and `WAIT_INTERVAL` (default: 2s). The `tools-init` service overrides `WAIT_TIMEOUT=300` because Open WebUI's first boot (DB migrations + function module loading + frontmatter pip installs) can run several minutes before port 8080 is reachable.
 
@@ -410,10 +410,10 @@ Set these before running:
 |---|---|---|
 | `env/owui.env` | `WEBUI_ADMIN_EMAIL` | Admin account email |
 | `env/owui.env` | `WEBUI_ADMIN_PASSWORD` | Admin password (uppercase, lowercase, digit, special char, 8+ chars) |
-| `env/owui.env` | `OLLAMA_BASE_URL` | Optional — your Ollama instance URL |
+| `env/owui.env` | `OLLAMA_BASE_URL` | Optional: your Ollama instance URL |
 | `env/owui.env` | `OPENAI_API_KEYS` | Optional: `<openai>;<openrouter>;<anthropic>` keys, same order as `OPENAI_API_BASE_URLS` (disable unused ones in `OPENAI_API_CONFIGS`) |
 
-> **Note:** `env/tools-init.env` must have matching `OWUI_ADMIN_EMAIL` and `OWUI_ADMIN_PASSWORD` — `bootstrap.sh` syncs them automatically from `env/owui.env` whenever the values differ.
+> **Note:** `env/tools-init.env` must have matching `OWUI_ADMIN_EMAIL` and `OWUI_ADMIN_PASSWORD`; `bootstrap.sh` syncs them automatically from `env/owui.env` whenever the values differ.
 
 Then run:
 
@@ -441,12 +441,12 @@ Set these before running:
 | `.env` | `JUPYTER_NETWORK_NAME` | Private overlay for the jupyter kernel (default: `open-webui_jupyter`) |
 | `.env` | `OWUI_TAG` | Open WebUI image tag (default: `0.14.0`); see [Upgrading](#upgrading) |
 | `.env` | `TIKA_TAG` | Apache Tika image tag, must be 4.x (default: `4.1.0-1`) |
-| `.env` | `REDIS_DATA_ROOT` | Optional — separate high-IOPS mount for Redis data (defaults to `DATA_ROOT`) |
+| `.env` | `REDIS_DATA_ROOT` | Optional: separate high-IOPS mount for Redis data (defaults to `DATA_ROOT`) |
 | `env/owui.env` | `WEBUI_ADMIN_EMAIL` | Admin account email |
 | `env/owui.env` | `WEBUI_ADMIN_PASSWORD` | Admin password (uppercase, lowercase, digit, special char, 8+ chars) |
-| `env/owui.env` | `OLLAMA_BASE_URL` | Optional — your Ollama instance URL |
+| `env/owui.env` | `OLLAMA_BASE_URL` | Optional: your Ollama instance URL |
 | `env/owui.env` | `OPENAI_API_KEYS` | Optional: `<openai>;<openrouter>;<anthropic>` keys, same order as `OPENAI_API_BASE_URLS` |
-| `env/owui.env` | `FORWARDED_ALLOW_IPS` | Overlay subnet CIDR — `deploy-swarm.sh` uses this to create the network (e.g. `10.0.13.0/24`) |
+| `env/owui.env` | `FORWARDED_ALLOW_IPS` | Overlay subnet CIDR; `deploy-swarm.sh` uses this to create the network (e.g. `10.0.13.0/24`) |
 | `env/searxng.env` | `SEARXNG_BASE_URL` | Set to `http://searxng:8080/` for Swarm (standalone default `http://localhost:8888/` won't work) |
 
 > **Note:** `WEBUI_ADMIN_EMAIL` and `WEBUI_ADMIN_PASSWORD` must match in both `env/owui.env` and `env/tools-init.env`. `bootstrap.sh --swarm` syncs them automatically whenever the values differ.
@@ -457,7 +457,7 @@ Then run:
 ./bootstrap.sh --swarm
 ```
 
-Safe to re-run on redeploy or update — re-syncs `conf/` to `DATA_ROOT` and redeploys the stack without touching existing secrets or data volumes.
+Safe to re-run on redeploy or update. It re-syncs `conf/` to `DATA_ROOT` and redeploys the stack without touching existing secrets or data volumes.
 
 #### What `deploy-swarm.sh` does
 
@@ -507,7 +507,7 @@ docker network rm ${BACKEND_NETWORK_NAME:-open-webui_backend} ${JUPYTER_NETWORK_
 | Service dependencies | `depends_on` with health checks | `wait-for-services.sh` TCP gate |
 | Volumes | Local named volumes | Bind mounts from `DATA_ROOT` + external named volumes |
 | Networking | Bridge networks (`backend`, plus a private `jupyter` network) | Overlay networks (`backend` with configurable subnet, plus a private `jupyter` overlay) |
-| Exposed ports | `3000` (WebUI), `8888` (SearXNG) | None — use a reverse proxy (Traefik labels included, commented) |
+| Exposed ports | `3000` (WebUI), `8888` (SearXNG) | None; use a reverse proxy (Traefik labels included, commented) |
 | Replicas | 1 per service | 2 for openwebui, 1 for all others |
 | Restart policy | `unless-stopped` | `any` (also restarts after a clean exit such as a node drain); `on-failure` for the one-shot tools-init |
 | Config files | Mounted directly from `./conf/` | Synced via rsync to shared filesystem |
@@ -562,7 +562,7 @@ All tools retain their original author metadata in their docstring headers.
 
 ## Useful Resources
 
-> **Read the full write-up:** [The Open WebUI Ultimate Stack: A Production Deployment for the LLM Interface Era](https://bitwise0x.com/blog/open-webui-ultimate-stack) — covers architecture, deployment, and the full suite of bundled tools, filters, and function pipes.
+> **Read the full write-up:** [The Open WebUI Ultimate Stack: A Production Deployment for the LLM Interface Era](https://bitwise0x.com/blog/open-webui-ultimate-stack), covering architecture, deployment, and the full suite of bundled tools, filters, and function pipes.
 
 <br>
 

@@ -47,6 +47,6 @@ docker exec -it <db_container> psql -U postgres -d openwebui -c \
 
 ## Notes
 
-- The `psql` client is available inside the `pgvector/pgvector:pg17` container.
-- The `tools-init` service connects to Open WebUI via the internal overlay network (`http://openwebui:8080`), bypassing Traefik OAuth entirely — so it can still function even when the OAuth chain is broken.
-- If Open WebUI is running with `ENABLE_LOGIN_FORM=true` (default in this stack), the login form remains accessible at `http://localhost:3000` even when Traefik OAuth middleware is misconfigured — the form just won't be reachable via the Traefik-proxied domain.
+- The `psql` client is available inside the `db` container (`pgvector/pgvector:0.8.7-pg17-bookworm`).
+- The `tools-init` service connects to Open WebUI via the internal overlay network (`http://openwebui:8080`), bypassing any reverse-proxy auth layer, so it works even when that layer is broken.
+- If Open WebUI is running with `ENABLE_LOGIN_FORM=true` (default in this stack), the login form remains accessible at `http://localhost:3000` even when a reverse-proxy auth layer is misconfigured; only the proxied domain is unreachable then.
