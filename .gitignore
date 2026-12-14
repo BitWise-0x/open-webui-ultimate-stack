@@ -34,3 +34,8 @@ node_modules
 test-results/
 playwright-report/
 blob-report/
+
+# Claude Code
+.claude/
+CLAUDE.md
+CLAUDE.local.md
