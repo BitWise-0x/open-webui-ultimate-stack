@@ -297,7 +297,7 @@ Search results will change: SearXNG upstream removed reddit and searchcode, and 
 <img src="https://img.shields.io/badge/manual-enable_per--model_%2B_valves-FF9800?style=flat-square" alt="Enable manual"/>
 <img src="https://img.shields.io/badge/count-7-555?style=flat-square" alt="7"/>
 
-> **Automated:** All filter Python files are pushed to Open WebUI via the `tools-init` sidecar on every deploy. They are installed and available immediately.
+> **Automated:** All filter Python files are pushed to Open WebUI via the `tools-init` sidecar on deploy. They are installed and available immediately.
 >
 > **Manual:** Filters are disabled by default. Each filter must be toggled on per-model in **Workspace > Models**. Some filters also require Valve configuration (e.g. `router_model_id` for the semantic router).
 
@@ -327,7 +327,7 @@ Filters must be enabled per-model:
 <img src="https://img.shields.io/badge/manual-models%2C_nodes%2C_workflows-FF9800?style=flat-square" alt="Models manual"/>
 <img src="https://img.shields.io/badge/ComfyUI-external-FF9800?style=flat-square" alt="External"/>
 
-> **Automated:** `COMFYUI_API_URL` and `COMFYUI_API_KEY` are set in `env/owui.env`. The ComfyUI tool Python files are pushed via `tools-init` on every deploy.
+> **Automated:** `COMFYUI_API_URL` is set in `env/owui.env`; `COMFYUI_API_KEY` is commented out there. The ComfyUI tool Python files are pushed via `tools-init` on deploy.
 >
 > **Manual:** ComfyUI itself is external to this stack. Models must be downloaded, custom nodes installed, and workflows imported into ComfyUI manually. Valve node IDs may need adjustment if you modify the bundled workflows.
 
@@ -379,7 +379,7 @@ Each ComfyUI tool requires specific models and workflows loaded in ComfyUI.
 - Default prompt node ID is `"89"`
 
 #### Flux Kontext Pipe (Function)
-- **Models**: Flux Dev, Flux Kontext LoRA
+- **Models**: `flux1-dev-kontext_fp8_scaled`, `clip_l`, `t5xxl_fp8_e4m3fn_scaled`, `ae` (VAE)
 - **Workflow**: `conf/tools/extras/flux_context_owui_api_v1.json`
 - **Setup**: Type `/setup` in chat as admin for interactive configuration
 - Default node IDs: prompt=`"6"`, image=`"196"`, sampler=`"194"`
@@ -408,7 +408,7 @@ Several tools support `unload_ollama_models` (default: off). When enabled, tools
 <img src="https://img.shields.io/badge/automated-install_via_tools--init-4CAF50?style=flat-square" alt="Install automated"/>
 <img src="https://img.shields.io/badge/manual-valves_%28model_IDs%2C_temps%2C_URLs%29-FF9800?style=flat-square" alt="Valves manual"/>
 
-> **Automated:** All function pipe Python files are pushed to Open WebUI via `tools-init` on every deploy. Pipes that use env vars (e.g. `GOOGLE_API_KEY`, `TAVILY_API_KEY`) pick them up automatically if set in `env/owui.env`.
+> **Automated:** All function pipe Python files are pushed to Open WebUI via `tools-init` on deploy. Pipes that use env vars (e.g. `OPENROUTER_API_KEY`, `TAVILY_API_KEY`) pick them up automatically if set in `env/owui.env`.
 >
 > **Manual:** Each pipe's Valves must be configured in the Admin Panel: model IDs, temperature settings, external service URLs, and API keys that aren't covered by env vars.
 
@@ -423,24 +423,24 @@ Several tools support `unload_ollama_models` (default: off). When enabled, tools
 
 #### arXiv Research MCTS
 - Requires `TAVILY_API_KEY` for web search
-- Configure `tree_breadth`, `tree_depth`, `exploration_weight` for search intensity
+- Configure `TREE_BREADTH`, `TREE_DEPTH`, `EXPLORATION_WEIGHT` for search intensity
 
 #### Multi Model Conversations v2
 - Per-user configuration via User Valves (gear icon in chat)
 - Set up to 5 participants with different models and personas
-- v2.6.0 adds: tool calling, live execution streaming, speaker color indicators
+- Tool calling, live execution streaming, speaker color indicators
 
 #### Perplexica Pipe
 - Requires a self-hosted [Perplexica](https://github.com/ItzCrazyKns/Perplexica) instance
-- Set `BASE_URL` valve (default: `http://host.docker.internal:3001`)
-- Configure `CHAT_MODEL` and `EMBEDDING_MODEL` to match your Perplexica setup
+- Set `perplexica_api_url` valve (default: `http://localhost:3001/api/search`)
+- Configure `perplexica_chat_model` and `perplexica_embedding_model` to match your Perplexica setup
 
 </td>
 <td valign="top" width="50%">
 
 #### Mopidy Music Controller
 - Requires [Mopidy](https://mopidy.com/) + [Mopidy-Iris](https://github.com/jaedb/Iris) running
-- Set `mopidy_url` valve (default: `http://localhost:6680/mopidy/rpc`)
+- Set `Mopidy_URL` valve (default: `http://localhost:6680/mopidy/rpc`)
 - Optional: `YOUTUBE_API_KEY` for YouTube playback
 
 #### Resume Analyzer
@@ -460,7 +460,7 @@ Several tools support `unload_ollama_models` (default: off). When enabled, tools
 <img src="https://img.shields.io/badge/automated-install_%2B_env_var_defaults-4CAF50?style=flat-square" alt="Install + env automated"/>
 <img src="https://img.shields.io/badge/manual-external_service_valves-FF9800?style=flat-square" alt="External valves manual"/>
 
-> **Automated:** All tool Python files are pushed via `tools-init` on every deploy. Tools that reference env vars (e.g. `COMFYUI_API_URL`, `OLLAMA_BASE_URL`) pick up their defaults from `env/owui.env`.
+> **Automated:** All tool Python files are pushed via `tools-init` on deploy. Tools that reference env vars (e.g. `COMFYUI_API_URL`, `OLLAMA_BASE_URL`) pick up their defaults from `env/owui.env`.
 >
 > **Manual:** Tools that depend on external services (Perplexica, image backends) need their Valves configured in the Admin Panel to point to the correct endpoints.
 

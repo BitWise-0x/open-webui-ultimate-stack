@@ -159,7 +159,7 @@ BACKEND_SUBNET=$(grep '^FORWARDED_ALLOW_IPS=' env/owui.env 2>/dev/null | cut -d=
 if [ -z "${BACKEND_SUBNET}" ] || [ "${BACKEND_SUBNET}" = "127.0.0.1" ]; then
   echo "ERROR: FORWARDED_ALLOW_IPS in env/owui.env is not set to a valid overlay subnet" >&2
   echo "       The standalone default (127.0.0.1) cannot be used for Swarm." >&2
-  echo "       Set it to the CIDR for the overlay network, e.g.: FORWARDED_ALLOW_IPS=10.0.13.0/24" >&2
+  echo "       Set it to the CIDR for the overlay network, e.g.: FORWARDED_ALLOW_IPS=10.0.100.0/24" >&2
   exit 1
 fi
 if ! echo "${BACKEND_SUBNET}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[0-9]+$'; then
