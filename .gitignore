@@ -31,6 +31,8 @@ node_modules
 
 # browser test output and logs
 .playwright-mcp/
+.mcp/
+.mcp.json
 test-results/
 playwright-report/
 blob-report/
