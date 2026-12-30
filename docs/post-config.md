@@ -66,7 +66,7 @@ mcpo is needed because Open WebUI's native MCP client speaks Streamable HTTP onl
 | Server | `uvx postgres-mcp@0.3.0` (crystaldba) |
 | Access mode | `--access-mode=restricted`: read-only transactions with an execution time limit |
 | MCP SDK | `--with "mcp<2"` keeps the SDK on 1.x |
-| Dependency override | `--overrides /app/conf/uv-overrides.txt` pins `pglast==7.21`. 0.3.0 pins `pglast==7.2.0`, which is no longer on PyPI (the 7.x line keeps only 7.20 and 7.21), so without the override the server cannot install and its tools never load. 7.21 is the same PostgreSQL 17 parser line |
+| Dependency override | `--overrides /app/conf/uv-overrides.txt` pins `pglast==7.21`. 0.3.0 pins `pglast==7.2.0`, which PyPI does not carry (its 7.x line starts at 7.20), so without the override the server cannot install and its tools never load. 7.21 is the same PostgreSQL 17 parser line |
 | Database | the stack's own `db` (`pgvector/pgvector:0.8.7-pg17-bookworm`), database `openwebui`, as user `postgres` |
 | Password | `config.json.example` carries the placeholder `change_me`. `bootstrap.sh` generates `POSTGRES_PASSWORD` in `env/db.env` and writes it into `env/owui.env`, `env/mcp.env` and `conf/mcposerver/config.json`. On Swarm, `scripts/deploy-swarm.sh` syncs `conf/mcposerver/` to `${DATA_ROOT}/open-webui/mcposerver/conf` and injects the password there |
 | Mount | standalone `./conf/mcposerver:/app/conf:ro`; Swarm `${DATA_ROOT}/open-webui/mcposerver/conf:/app/conf:ro` |
@@ -137,8 +137,8 @@ mcpo is needed because Open WebUI's native MCP client speaks Streamable HTTP onl
 
 | Setting | Path |
 |---------|------|
-| Per-model (persistent) | Settings > Admin > **Models** > select model > **Advanced Parameters** > Function Calling = **"Legacy"** |
-| Global default | Settings > Admin > Models > **Default model parameters** |
+| Per-model (persistent) | Settings > Admin > **Models** > select model > **Advanced Params** > Function Calling = **"Legacy"** |
+| Global default | Settings > Admin > Models > **Model Defaults** > **Model Parameters** |
 | Per-chat (session only) | Chat Controls (gear icon) > Advanced Params > Function Calling |
 
 > Native mode enables built-in tools: web search, knowledge base queries, notes/memory, image gen, skills, tasks.
@@ -156,11 +156,11 @@ mcpo is needed because Open WebUI's native MCP client speaks Streamable HTTP onl
 >
 > **Manual (existing install):** with `ENABLE_PERSISTENT_CONFIG=true` those env vars only seed a fresh database, so add the connection once in the UI. It persists from then on.
 
-1. **Settings > Admin > Connections > OpenAI API > +** (Add Connection)
+1. **Settings > Admin > Connections > +** (Add Connection) **> OpenAI-Compatible (Chat Completions)**
 2. URL: `https://api.anthropic.com/v1`, Auth: **Bearer**, Key: your `sk-ant-...` key from <https://console.anthropic.com/settings/keys>
 3. Optional: a **Prefix ID** (e.g. `anthropic`) and a **Model IDs** allowlist; empty means every model the key can see
 4. Save, then check that the Claude models appear in the model picker.
-5. Optional: set **Settings > Admin > Interface > System Model for external models** to a small Claude model, so titles, tags and follow-ups for Claude chats stay cheap.
+5. Optional: set **Settings > Admin > System Model > External System Model** to a small Claude model, so titles, tags and follow-ups for Claude chats stay cheap.
 
 > **Cost guard:** `CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS=20` in `env/owui.env` caps tool-call loops per response (upstream default is 1024).
 
@@ -245,7 +245,7 @@ Your existing `env/*.env` files are not overwritten. Compare them with the updat
 | 2 | Relevance threshold = **0** | Settings > Admin > Documents | Earlier examples set `RAG_RELEVANCE_THRESHOLD=1`, the maximum score, which filters out nearly all results |
 | 3 | Hybrid search on, embedding batch size 16 (optional) | Settings > Admin > Documents | Match the current `env/owui.env.example` |
 | 4 | postgres tool server: **enable**, Auth = **None** | Settings > Admin > Integrations > Connectors | The old `TOOL_SERVER_CONNECTIONS` seed lacked `config.enable`, so 0.12 never loads it |
-| 5 | Enable API Keys | Settings > Admin > Authentication | `ENABLE_API_KEY` was misnamed and is ignored |
+| 5 | API Keys | Settings > Admin > Authentication | `ENABLE_API_KEY` was misnamed and is ignored |
 | 6 | Code Interpreter engine = **Jupyter** | Settings > Admin > Code Execution | See [Code Interpreter (Jupyter)](#code-interpreter-jupyter) |
 | 7 | Anthropic connection (optional) | Settings > Admin > Connections | See [Anthropic (Claude) Connection](#anthropic-claude-connection) |
 
@@ -305,7 +305,7 @@ Filters must be enabled per-model:
 
 1. Go to **Workspace > Models**
 2. Select a model
-3. Open the **Filters** tab
+3. Find the **Filters** section
 4. Toggle on the desired filters
 
 | Filter | Notes |
@@ -480,7 +480,7 @@ Several tools support `unload_ollama_models` (default: off). When enabled, tools
 <td valign="top" width="50%">
 
 #### Native Image Generator
-- Uses whatever image backend is configured in Open WebUI admin (Settings > Images)
+- Uses whatever image backend is configured in Open WebUI admin (Settings > Admin > Images)
 - Works with AUTOMATIC1111, ComfyUI, or OpenAI backends
 - Optional Ollama model unloading for VRAM
 
