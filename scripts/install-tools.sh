@@ -111,7 +111,7 @@ install_item() {
   local response http_code body
   if [[ "$existing_code" =~ ^2[0-9]{2}$ ]]; then
     # Exists and content differs — update directly (skip create→409→update dance).
-    response=$(echo "$payload" | curl -s --max-time 30 -w "\n%{http_code}" -X POST "${API_URL}/api/v1/${endpoint}/id/${id}/update" \
+    response=$(echo "$payload" | curl -s --max-time 180 -w "\n%{http_code}" -X POST "${API_URL}/api/v1/${endpoint}/id/${id}/update" \
       -H "Authorization: Bearer ${TOKEN}" \
       -H "Content-Type: application/json" \
       -d @- 2>&1)
@@ -131,7 +131,7 @@ install_item() {
   fi
 
   # Doesn't exist (404 or otherwise) — create.
-  response=$(echo "$payload" | curl -s --max-time 30 -w "\n%{http_code}" -X POST "${API_URL}/api/v1/${endpoint}/create" \
+  response=$(echo "$payload" | curl -s --max-time 180 -w "\n%{http_code}" -X POST "${API_URL}/api/v1/${endpoint}/create" \
     -H "Authorization: Bearer ${TOKEN}" \
     -H "Content-Type: application/json" \
     -d @- 2>&1)
@@ -146,7 +146,7 @@ install_item() {
     # Race: GET said missing but create says exists. Fall back to update.
     echo "EXISTS (race) — updating..."
     local update_response update_code
-    update_response=$(echo "$payload" | curl -s --max-time 30 -w "\n%{http_code}" -X POST "${API_URL}/api/v1/${endpoint}/id/${id}/update" \
+    update_response=$(echo "$payload" | curl -s --max-time 180 -w "\n%{http_code}" -X POST "${API_URL}/api/v1/${endpoint}/id/${id}/update" \
       -H "Authorization: Bearer ${TOKEN}" \
       -H "Content-Type: application/json" \
       -d @- 2>&1)

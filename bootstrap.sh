@@ -172,7 +172,9 @@ fi
 # Update postgres password consistently across all files
 if grep -q "^POSTGRES_PASSWORD=change_me" env/db.env 2>/dev/null; then
   # Safety: if a postgres data volume already exists, a new password will mismatch the existing DB
-  if docker volume inspect postgres_data >/dev/null 2>&1 || \
+  # Compose prefixes the volume with the project name, by default this folder's name
+  COMPOSE_PROJECT="${COMPOSE_PROJECT_NAME:-$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-' | sed 's/^[_-]*//')}"
+  if docker volume inspect "${COMPOSE_PROJECT}_postgres_data" >/dev/null 2>&1 || \
      docker volume inspect "${STACK_NAME:-open-webui}_postgresdata" >/dev/null 2>&1; then
     die "POSTGRES_PASSWORD is 'change_me' but a postgres data volume already exists.
     The database was initialized with a different password.
